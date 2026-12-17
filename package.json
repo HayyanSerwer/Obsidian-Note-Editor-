@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -33,7 +34,9 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "packageManager": "pnpm@11.8.0"

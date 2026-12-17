@@ -3,6 +3,7 @@ import { db, getConfig, getHeadOid, setKV, type VaultConfig, type VaultFile } fr
 import {
   createCommit,
   getBlobTexts,
+  getBlobBytes,
   getHeadCommit,
   getTree,
   gitBlobSha,
@@ -118,6 +119,14 @@ async function pull(cfg: VaultConfig): Promise<boolean> {
     changed.filter(isTextEntry).map((e) => e.sha),
   );
 
+  const binaryConflicts = changed.filter((e) => {
+    const cur = localByPath.get(e.path);
+    return cur?.dirty && !cur.deleted && !cur.isText && cur.blobSha && cur.blobSha !== e.sha;
+  });
+  for (const entry of binaryConflicts) {
+    await db.blobs.put({ sha: entry.sha, data: new Blob([await getBlobBytes(cfg, entry.sha)]) });
+  }
+
   await db.transaction("rw", db.files, db.kv, async () => {
     const now = Date.now();
     for (const entry of changed) {
@@ -129,6 +138,14 @@ async function pull(cfg: VaultConfig): Promise<boolean> {
       };
       // Re-read inside the transaction: the user may have typed during the fetch.
       const cur = await db.files.get(entry.path);
+
+      if (cur?.dirty && !cur.deleted && !cur.isText && cur.blobSha && cur.blobSha !== entry.sha) {
+        // Binary files cannot be merged. Keep the local recording at its linked
+        // path and preserve the remote version alongside it.
+        await db.files.put({ ...clean, path: conflictPath(entry.path), sha: null, blobSha: entry.sha, dirty: true });
+        await db.files.put({ ...cur, sha: entry.sha });
+        continue;
+      }
 
       if (!cur || !cur.dirty || cur.deleted || !isText) {
         // No local edits, or a local delete of something that changed remotely
@@ -173,7 +190,12 @@ async function push(cfg: VaultConfig, retry = true): Promise<void> {
   const dirty = await db.files.filter((f) => f.dirty).toArray();
   if (dirty.length === 0) return;
 
-  const additions = dirty.filter((f) => !f.deleted && f.isText).map((f) => ({ path: f.path, content: f.content }));
+  const additions = await Promise.all(dirty.filter((f) => !f.deleted).map(async (f) => {
+    if (f.isText) return { path: f.path, content: f.content, blobSha: undefined };
+    const cached = await db.blobs.get(f.blobSha ?? f.sha ?? "");
+    if (!cached) throw new Error(`Missing attachment bytes: ${f.path}. Sync has been paused to keep the note and recording together.`);
+    return { path: f.path, content: new Uint8Array(await cached.data.arrayBuffer()), blobSha: f.blobSha };
+  }));
   const deletions = dirty.filter((f) => f.deleted && f.sha !== null).map((f) => f.path);
   if (additions.length === 0 && deletions.length === 0) return;
 
@@ -195,11 +217,14 @@ async function push(cfg: VaultConfig, retry = true): Promise<void> {
 
   await db.transaction("rw", db.files, db.kv, async () => {
     for (let i = 0; i < additions.length; i++) {
-      const { path, content } = additions[i];
+      const { path, content, blobSha } = additions[i];
       const cur = await db.files.get(path);
       if (!cur) continue;
       // Anything typed after the snapshot stays dirty for the next push.
-      await db.files.update(path, { sha: shas[i], base: content, dirty: cur.deleted || cur.content !== content });
+      await db.files.update(path, {
+        sha: shas[i], base: typeof content === "string" ? content : "",
+        dirty: cur.deleted || (typeof content === "string" ? cur.content !== content : cur.blobSha !== blobSha),
+      });
     }
     for (const path of deletions) {
       const cur = await db.files.get(path);

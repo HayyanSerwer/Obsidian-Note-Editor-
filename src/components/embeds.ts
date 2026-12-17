@@ -1,7 +1,7 @@
 import { RangeSetBuilder, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { imageUrl, isImagePath } from "@/lib/attachments";
+import { attachmentUrl, imageUrl, isAudioPath, isImagePath } from "@/lib/attachments";
 import { resolveLink } from "@/lib/links";
 import { indexField, inCode } from "./wikilinks";
 
@@ -62,13 +62,53 @@ class ImageWidget extends WidgetType {
   }
 }
 
+class AudioWidget extends WidgetType {
+  constructor(readonly source: Source, readonly alt: string) { super(); }
+  eq(other: AudioWidget) { return JSON.stringify(this.source) === JSON.stringify(other.source) && this.alt === other.alt; }
+  toDOM(view: EditorView) {
+    const wrap = document.createElement("span");
+    wrap.className = "cm-embed cm-audio-embed";
+    if (this.source.kind === "missing") {
+      wrap.textContent = `Audio not found: ${this.source.name}`;
+      return wrap;
+    }
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.setAttribute("aria-label", this.alt);
+    audio.onloadedmetadata = () => view.requestMeasure();
+    audio.onerror = () => {
+      const message = document.createElement("span");
+      message.textContent = "This browser cannot play this audio. ";
+      const download = document.createElement("a");
+      download.href = audio.src;
+      download.download = this.alt;
+      download.textContent = "Download recording";
+      wrap.replaceChildren(message, download);
+      view.requestMeasure();
+    };
+    wrap.append(audio);
+    if (this.source.kind === "url") audio.src = this.source.url;
+    else void attachmentUrl(this.source.path).then((url) => {
+      if (url) audio.src = url;
+      else wrap.textContent = "Voice memo isn't downloaded yet. Reopen when online.";
+      view.requestMeasure();
+    }).catch(() => { wrap.textContent = "Could not load voice memo."; });
+    return wrap;
+  }
+  destroy(dom: HTMLElement) {
+    const audio = dom.querySelector("audio");
+    if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+  }
+}
+
 function embedSource(state: EditorState, fromPath: string, target: string): Source | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return /^(https?|data):/i.test(target) ? { kind: "url", url: target } : null;
   let decoded = target;
   try {
     decoded = decodeURIComponent(target);
   } catch {}
-  if (!isImagePath(decoded)) return null; // note transclusion, PDFs, etc. aren't rendered yet
+  if (!isImagePath(decoded) && !isAudioPath(decoded)) return null; // note transclusion, PDFs, etc. aren't rendered yet
   const index = state.field(indexField);
   if (!index) return null;
   const path = resolveLink(decoded, fromPath, index);
@@ -110,7 +150,10 @@ function buildDecorations(view: EditorView, fromPath: string): DecorationSet {
         width = parseSize(size);
       }
       const source = embedSource(state, fromPath, target);
-      if (source) builder.add(start, end, Decoration.replace({ widget: new ImageWidget(source, alt, width) }));
+      if (source) {
+        const audio = isAudioPath(target.split(/[?#]/)[0]);
+        builder.add(start, end, Decoration.replace({ widget: audio ? new AudioWidget(source, alt) : new ImageWidget(source, alt, width) }));
+      }
     }
   }
   return builder.finish();
@@ -141,6 +184,7 @@ export function embeds(fromPath: string): Extension {
     ),
     EditorView.baseTheme({
       ".cm-embed": { display: "block", padding: "4px 0" },
+      ".cm-audio-embed audio": { display: "block", width: "100%", maxWidth: "360px", height: "40px", borderRadius: "20px" },
       ".cm-embed img": { display: "block", maxWidth: "100%", height: "auto", borderRadius: "6px" },
       ".cm-embed-loading": { minHeight: "120px", borderRadius: "6px", backgroundColor: "var(--hover)" },
       ".cm-embed-note": { color: "var(--muted)", fontSize: "14px", fontStyle: "italic" },

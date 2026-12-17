@@ -22,6 +22,22 @@ It pairs with the [Obsidian Git](https://github.com/Vinzent03/obsidian-git) plug
 2. `pnpm install && pnpm dev`, open http://localhost:3000, and enter the repo and token.
 3. On desktop, set Obsidian Git to pull on startup and auto commit-and-sync every few minutes.
 
+## Quick voice notes
+
+Open **Quick note**, choose **Record a voice memo**, then stop the recording.
+You can preview it, remove it, and type Markdown underneath before saving.
+Voice-only notes work too. Recording requires microphone permission and HTTPS
+(or localhost), with a five-minute / 10 MB limit per memo.
+
+Notes are saved in the vault's `000 index` folder. Audio files live in its
+`attachments` subfolder and are embedded with standard Obsidian `![[...]]`
+syntax. The note and audio save locally together and upload in the same commit.
+After Obsidian Git pulls them, Obsidian can play the recording above the text.
+M4A is preferred when the browser supports recording it; WebM or Ogg is used
+otherwise. Playback support depends on the device. Other devices download audio
+when its player first appears and cache it for offline use. Unsaved drafts remain available
+when closing the panel, but do not survive reloading the app.
+
 ## Deploy
 
 `pnpm build` produces a static site in `out/`. Host it anywhere with HTTPS

@@ -19,6 +19,8 @@ export interface VaultFile {
   /** Git blob sha of `base`; null for files created locally and never pushed. */
   sha: string | null;
   isText: boolean;
+  /** Cached bytes for a locally created binary attachment. */
+  blobSha?: string;
   content: string;
   base: string;
   dirty: boolean;

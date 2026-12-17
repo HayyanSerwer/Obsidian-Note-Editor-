@@ -156,7 +156,7 @@ export async function createCommit(
   cfg: VaultConfig,
   expectedHeadOid: string,
   message: string,
-  additions: { path: string; content: string }[],
+  additions: { path: string; content: string | Uint8Array }[],
   deletions: string[],
 ): Promise<string> {
   const encoder = new TextEncoder();
@@ -172,7 +172,7 @@ export async function createCommit(
           message: { headline: message },
           expectedHeadOid,
           fileChanges: {
-            additions: additions.map((a) => ({ path: a.path, contents: bytesToBase64(encoder.encode(a.content)) })),
+            additions: additions.map((a) => ({ path: a.path, contents: bytesToBase64(typeof a.content === "string" ? encoder.encode(a.content) : a.content) })),
             deletions: deletions.map((path) => ({ path })),
           },
         },
@@ -189,8 +189,8 @@ export async function createCommit(
 }
 
 /** Git's blob sha: sha1("blob <len>\0<bytes>"). Lets us track pushed files without a re-fetch. */
-export async function gitBlobSha(content: string) {
-  const bytes = new TextEncoder().encode(content);
+export async function gitBlobSha(content: string | Uint8Array) {
+  const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
   const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
   const buf = new Uint8Array(header.length + bytes.length);
   buf.set(header);
