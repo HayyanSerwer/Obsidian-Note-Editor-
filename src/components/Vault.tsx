@@ -9,9 +9,9 @@ import { Editor } from "./Editor";
 import { FileTree, noteName } from "./FileTree";
 import { SyncBadge, useSyncStatus } from "./SyncBadge";
 import { QuickNotes } from "./QuickNotes";
+import { Home } from "./Home";
 
 const PULL_INTERVAL = 2 * 60_000;
-const LAST_NOTE_KEY = "lastNote";
 
 // The open note lives in the URL hash so the phone's back button works.
 const hash = {
@@ -25,17 +25,6 @@ const hash = {
 
 function openNote(path: string) {
   window.location.hash = encodeURIComponent(path);
-  try {
-    localStorage.setItem(LAST_NOTE_KEY, path);
-  } catch {}
-}
-
-function readLastNote() {
-  try {
-    return localStorage.getItem(LAST_NOTE_KEY);
-  } catch {
-    return null;
-  }
 }
 
 function normalizeNotePath(input: string) {
@@ -66,8 +55,7 @@ function useSyncTriggers() {
 export function Vault({ config }: { config: VaultConfig }) {
   useSyncTriggers();
   const activePath = useSyncExternalStore(hash.subscribe, hash.get, hash.server);
-  // Vault only renders client-side (after IndexedDB loads), so window is available here.
-  const [drawerOpen, setDrawerOpen] = useState(() => !window.location.hash && !readLastNote());
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const status = useSyncStatus();
   const index = useNoteIndex();
@@ -82,15 +70,10 @@ export function Vault({ config }: { config: VaultConfig }) {
     [drawerOpen],
   );
 
-  // Restore the last note on launch.
-  useEffect(() => {
-    const last = readLastNote();
-    if (!window.location.hash && last) window.location.replace(`#${encodeURIComponent(last)}`);
-  }, []);
-
   const open = (path: string) => {
     openNote(path);
     setDrawerOpen(false);
+    setMenuOpen(false);
   };
 
   /** Follow a [[wikilink]]; like Obsidian, a link to a missing note creates it. */
@@ -153,9 +136,6 @@ export function Vault({ config }: { config: VaultConfig }) {
       : "Disconnect this vault and remove it from this device?";
     if (!confirm(msg)) return;
     await resetVault();
-    try {
-      localStorage.removeItem(LAST_NOTE_KEY);
-    } catch {}
     window.location.replace("#");
   }
 
@@ -167,7 +147,18 @@ export function Vault({ config }: { config: VaultConfig }) {
             <path d="M3 5h14M3 10h14M3 15h14" />
           </svg>
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{activePath ? noteName(activePath) : "Notes"}</h1>
+        {activePath && (
+          <button onClick={() => {
+            window.location.hash = "";
+            setMenuOpen(false);
+            setDrawerOpen(false);
+          }} className="rounded-lg p-2.5 active:bg-[var(--hover)]" aria-label="Go to home" title="Home">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m2 9 8-7 8 7M4 8v10h4v-6h4v6h4V8" />
+            </svg>
+          </button>
+        )}
+        <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{activePath ? noteName(activePath) : "Home"}</h1>
         <SyncBadge />
         {activePath && (
           <div className="relative">
@@ -199,10 +190,7 @@ export function Vault({ config }: { config: VaultConfig }) {
         {activePath ? (
           <Editor key={activePath} path={activePath} index={index} onFollow={follow} />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-[var(--muted)]">
-            <p>No note open</p>
-            <button onClick={() => setDrawerOpen(true)} className="rounded-lg bg-[var(--input)] px-4 py-2 text-[var(--foreground)]">Browse notes</button>
-          </div>
+          <Home repo={config.repo} onOpen={open} onBrowse={() => setDrawerOpen(true)} />
         )}
       </main>
 
