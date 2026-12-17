@@ -8,6 +8,7 @@ import { scheduleSync, syncNow } from "@/lib/sync";
 import { Editor } from "./Editor";
 import { FileTree, noteName } from "./FileTree";
 import { SyncBadge, useSyncStatus } from "./SyncBadge";
+import { QuickNotes } from "./QuickNotes";
 
 const PULL_INTERVAL = 2 * 60_000;
 const LAST_NOTE_KEY = "lastNote";
@@ -204,6 +205,8 @@ export function Vault({ config }: { config: VaultConfig }) {
           </div>
         )}
       </main>
+
+      <QuickNotes onOpen={open} />
 
       {/* Drawer */}
       <div
