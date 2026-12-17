@@ -121,6 +121,15 @@ export function QuickNotes({ onOpen }: { onOpen: (path: string) => void }) {
                 <span>{voice.state === "recording" ? `Stop recording · ${voiceTime(voice.seconds)}` : voice.state === "requesting" ? "Waiting for microphone…" : voice.state === "stopping" ? "Finishing recording…" : "Record a voice memo"}</span>
               </button>
             )}
+            {voice.state === "recording" && (
+              <p role="status" className="mt-2 px-2 text-xs text-[var(--muted-strong)]">
+                {voice.wakeStatus === "active"
+                  ? "Screen kept awake while recording. Keep this app open; manually locking your phone may interrupt audio."
+                  : voice.wakeStatus === "requesting"
+                    ? "Keeping the screen awake…"
+                    : "Couldn't keep the screen awake. Keep the screen on and this app open while recording."}
+              </p>
+            )}
             {!voice.recording && <p className="mt-1 px-2 text-xs text-[var(--muted)]">Up to 5 minutes · add text below</p>}
             {voice.error && <p role="alert" className="mt-2 text-sm text-[var(--error)]">{voice.error}</p>}
           </div>

@@ -27,7 +27,12 @@ It pairs with the [Obsidian Git](https://github.com/Vinzent03/obsidian-git) plug
 Open **Quick note**, choose **Record a voice memo**, then stop the recording.
 You can preview it, remove it, and type Markdown underneath before saving.
 Voice-only notes work too. Recording requires microphone permission and HTTPS
-(or localhost), with a five-minute / 10 MB limit per memo.
+(or localhost), with a five-minute / 10 MB limit per memo. While recording, the
+app requests a screen wake lock to prevent automatic screen sleep and releases
+it when recording stops. If supported, it reacquires the lock when you return to
+the app. The panel shows whether the screen is being kept awake. Manually locking
+the phone or switching apps can still interrupt recording; reliable background
+recording requires a native mobile app.
 
 Notes are saved in the vault's `000 index` folder. Audio files live in its
 `attachments` subfolder and are embedded with standard Obsidian `![[...]]`

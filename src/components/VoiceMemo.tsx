@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { attachmentUrl, MAX_VOICE_BYTES } from "@/lib/attachments";
+import { keepRecordingAwake, type RecordingWakeStatus } from "@/lib/recording-wake-lock";
 
 export const voiceTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
@@ -58,6 +59,7 @@ export function useVoiceRecorder(active: boolean) {
   const [url, setUrl] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "requesting" | "recording" | "stopping">("idle");
   const [seconds, setSeconds] = useState(0);
+  const [wakeStatus, setWakeStatus] = useState<RecordingWakeStatus>("requesting");
   const [error, setError] = useState("");
 
   function stop() {
@@ -101,6 +103,11 @@ export function useVoiceRecorder(active: boolean) {
       if (Date.now() - started >= 5 * 60_000) stop();
     }, 250);
     return () => clearInterval(timer);
+  }, [state]);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    return keepRecordingAwake(navigator.wakeLock, document, setWakeStatus);
   }, [state]);
 
   async function start() {
@@ -164,5 +171,5 @@ export function useVoiceRecorder(active: boolean) {
   }
 
   function clear() { setRecording(null); setUrl(null); setError(""); }
-  return { recording, url: recording ? url : null, state, seconds, error, start, stop, clear };
+  return { recording, url: recording ? url : null, state, seconds, wakeStatus, error, start, stop, clear };
 }
