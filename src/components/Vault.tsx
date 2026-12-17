@@ -10,6 +10,7 @@ import { FileTree, noteName } from "./FileTree";
 import { SyncBadge, useSyncStatus } from "./SyncBadge";
 import { QuickNotes } from "./QuickNotes";
 import { Home } from "./Home";
+import { ThemeToggle } from "./ThemeToggle";
 
 const PULL_INTERVAL = 2 * 60_000;
 
@@ -160,6 +161,7 @@ export function Vault({ config }: { config: VaultConfig }) {
         )}
         <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{activePath ? noteName(activePath) : "Home"}</h1>
         <SyncBadge />
+        <ThemeToggle />
         {activePath && (
           <div className="relative">
             <button onClick={() => setMenuOpen((o) => !o)} className="rounded-lg p-2.5 active:bg-[var(--hover)]" aria-label="Note actions">
@@ -211,7 +213,7 @@ export function Vault({ config }: { config: VaultConfig }) {
             <div className="truncate font-semibold">{config.repo}</div>
             <div className="truncate text-xs text-[var(--muted)]">{config.owner} · {config.branch}</div>
           </div>
-          <button onClick={newNote} className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white">New</button>
+          <button onClick={newNote} className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--accent-foreground)]">New</button>
         </div>
         {drawerOpen && files && <FileTree files={files} activePath={activePath} onOpen={open} />}
         <div className="border-t border-[var(--border)] px-4 py-2">

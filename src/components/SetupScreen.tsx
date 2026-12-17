@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 import { getRepoInfo } from "@/lib/github";
 import { cloneVault } from "@/lib/sync";
 
@@ -39,7 +40,10 @@ export function SetupScreen() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
-      <h1 className="text-2xl font-semibold">Connect your vault</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Connect your vault</h1>
+        <ThemeToggle />
+      </div>
       <p className="mt-2 text-sm text-[var(--muted)]">
         Notes are copied to this device and synced with your GitHub repo. Your token stays on this device and is sent only to GitHub.
       </p>
@@ -67,7 +71,7 @@ export function SetupScreen() {
         <button
           type="submit"
           disabled={progress !== null}
-          className="mt-2 rounded-lg bg-[var(--accent)] px-4 py-3 font-medium text-white disabled:opacity-60"
+          className="mt-2 rounded-lg bg-[var(--accent)] px-4 py-3 font-medium text-[var(--accent-foreground)] disabled:opacity-60"
         >
           {progress ?? "Connect"}
         </button>

@@ -24,7 +24,7 @@ export function AudioPlayer({ src, active = true, durationHint = 0 }: { src: str
         <button type="button" aria-label={playing ? "Pause voice memo" : "Play voice memo"} onClick={() => {
           if (playing) audio.current?.pause();
           else void audio.current?.play().catch(() => setError("Playback unavailable. Download the recording below."));
-        }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white">
+        }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-foreground)]">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">{playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="m5 2 9 6-9 6z" />}</svg>
         </button>
         <input aria-label="Voice memo playback position" type="range" min="0" max={duration || Math.max(time, 1)} step="0.1" value={time} disabled={!duration} onChange={(e) => {
